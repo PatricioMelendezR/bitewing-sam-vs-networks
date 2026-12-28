@@ -1,0 +1,14 @@
+# Whitelist: everything is ignored except code and documentation.
+# Radiographs, reports, masks, tables, weights and figures must never be committed.
+*
+!*/
+!.gitignore
+!README.md
+!LICENSE
+!CITATION.cff
+!requirements.txt
+!bitewing/**/*.py
+!scripts/*.ps1
+__pycache__/
+.venv/
+datos/
