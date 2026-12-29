@@ -1,8 +1,8 @@
 # Segment Anything versus trained networks for tooth segmentation and FDI numbering in bitewing series
 
 Code accompanying the manuscript *Segment Anything versus trained networks for tooth segmentation and FDI numbering in
-bitewing series* (Meléndez-Rojas P, Esparza-Ávila T, Tapia-López C, Rodríguez-Luengo M, Villalobos-Dellafiori MF,
-Jamett-Rojas J, Veloz-Baeza A). The study compares the Segment Anything Model (SAM) without training against trained
+bitewing series* (Meléndez Rojas P, Esparza Ávila T, Tapia López C, Rodríguez Luengo M, Villalobos Dellafiori MF,
+Niklander Ebensperguer S, Jamett Rojas J, Veloz Baeza A). The study compares the Segment Anything Model (SAM) without training against trained
 semantic segmentation networks, an instance segmentation baseline and nnU-Net, and separates errors of delineation from
 errors of numbering.
 
