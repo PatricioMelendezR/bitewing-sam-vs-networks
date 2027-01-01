@@ -47,6 +47,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--norma", choices=["bn", "gn"], default="bn",
                         help="gn: BatchNorm congelada en el codificador y GroupNorm en el decodificador.")
     parser.add_argument("--sufijo", default="", help="Sufijo del nombre del modelo (controles y ablaciones).")
+    parser.add_argument("--sobrescribir", action="store_true", help="Reemplaza un modelo ya entrenado con ese nombre.")
     return parser.parse_args()
 
 
@@ -63,6 +64,8 @@ def main() -> None:
     config = CONFIGURACIONES[args.config]
     nombre = f"{args.arquitectura}_{args.config}_{args.polaridad}{args.sufijo}"
     salida = args.output_dir / nombre
+    if (salida / "mejor.pt").exists() and not args.sobrescribir:
+        raise SystemExit(f"{salida} ya tiene un modelo entrenado. Use otro --sufijo o --sobrescribir.")
     salida.mkdir(parents=True, exist_ok=True)
     dispositivo = "cuda" if torch.cuda.is_available() else "cpu"
 

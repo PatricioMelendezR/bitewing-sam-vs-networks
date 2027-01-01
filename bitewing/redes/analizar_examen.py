@@ -19,6 +19,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from bitewing.comun.metricas import bien_numerada
 from bitewing.evaluacion_sam.analizar_sam import holm, wilcoxon_pareado
 
 DATOS = Path(os.environ.get("BITEWING_DATOS", "datos/procesadas"))
@@ -34,7 +35,7 @@ def cargar_red(carpeta: str, nombre: str) -> pd.DataFrame:
     r = pd.read_csv(DATOS / carpeta / f"resultados_{nombre}_test.csv",
                     dtype={"paciente": str, "fdi": str, "fdi_mayoritario": str})
     r["rad"] = r.radiografia.str.removesuffix(".jpg")
-    r["bien"] = (r.fraccion_detectada >= 0.5) & (r.fdi_mayoritario == r.fdi)
+    r["bien"] = bien_numerada(r)
     return r
 
 

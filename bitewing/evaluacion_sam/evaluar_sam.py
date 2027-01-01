@@ -56,7 +56,7 @@ COLUMNAS = [
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Evaluacion zero-shot de SAM en individual/1x4/2x2 (pos/neg).")
     parser.add_argument("--data-dir", type=Path, required=True, help="Carpeta de datos procesados.")
-    parser.add_argument("--annotations-dir", type=Path, required=True, help="Salida del anotador (segmentacion_sam).")
+    parser.add_argument("--annotations-dir", type=Path, required=True, help="Salida del anotador (segmentacion_sam_vith).")
     parser.add_argument("--gt-dir", type=Path, required=True, help="Carpeta del ground truth (se usa su splits.json).")
     parser.add_argument("--output-dir", type=Path, required=True, help="Carpeta donde se guardan los CSV de resultados.")
     parser.add_argument("--checkpoint", type=Path, required=True)
@@ -80,11 +80,11 @@ def punto_interior(mask: np.ndarray) -> tuple[int, int]:
     return int(col), int(fila)
 
 
-def claves_ya_evaluadas(ruta_csv: Path) -> set[tuple[str, str, str]]:
+def claves_ya_evaluadas(ruta_csv: Path) -> set[tuple[str, str, str, str]]:
     if not ruta_csv.exists():
         return set()
     df = pd.read_csv(ruta_csv, dtype={"paciente": str})
-    return set(zip(df["paciente"], df["configuracion"], df["polaridad"]))
+    return set(zip(df["paciente"], df["configuracion"], df["polaridad"], df["prompt"]))
 
 
 def evaluar_grupo(sam, config, polaridad, patient_id, split, dientes_por_indice, prompts, data_dir) -> list[dict]:
@@ -135,7 +135,7 @@ def main() -> None:
     splits = cargar_o_crear_splits(args.gt_dir / "splits.json", args.data_dir)
     hechas = claves_ya_evaluadas(ruta_csv)
     if hechas:
-        print(f"[RESUME] {len(hechas)} combinaciones paciente/configuracion/polaridad ya evaluadas en {ruta_csv}")
+        print(f"[RESUME] {len(hechas)} combinaciones paciente/configuracion/polaridad/prompt ya evaluadas en {ruta_csv}")
 
     sam = SAMSegmenter(str(args.checkpoint), args.model_type, use_fp16=not args.no_fp16)
     configs = [CONFIGURACIONES[c] for c in args.configs]
@@ -159,10 +159,11 @@ def main() -> None:
             n_dientes = sum(len(v) for v in dientes_por_indice.values())
             for config in configs:
                 for polaridad in args.polaridades:
-                    if (patient_id, config.nombre, polaridad) in hechas:
+                    prompts = [p for p in args.prompts if (patient_id, config.nombre, polaridad, p) not in hechas]
+                    if not prompts:
                         continue
                     filas = evaluar_grupo(sam, config, polaridad, patient_id, split,
-                                          dientes_por_indice, args.prompts, args.data_dir)
+                                          dientes_por_indice, prompts, args.data_dir)
                     writer.writerows(filas)
                     f.flush()
             print(f"Paciente {patient_id} ({split}, {n_dientes} dientes) evaluado en {time.perf_counter() - t0:.1f} s")

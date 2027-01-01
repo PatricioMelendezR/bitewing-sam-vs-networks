@@ -261,13 +261,12 @@ def _approve_current_mask(sam: SAMSegmenter, store: PatientAnnotationStore, imag
     ):
         return False
 
-    if state.editing_fdi and fdi != state.editing_fdi:
-        store.delete_tooth(image_name, state.editing_fdi)
-        print(f"  -> Diente {state.editing_fdi} renombrado a {fdi}.")
-
     mask_path = store.add_tooth(
         image_name, fdi, state.current_mask, state.points, state.labels, state.current_score, sam.model_name,
     )
+    if state.editing_fdi and fdi != state.editing_fdi:  # al final: si el guardado falla, el diente original se conserva
+        store.delete_tooth(image_name, state.editing_fdi)
+        print(f"  -> Diente {state.editing_fdi} renombrado a {fdi}.")
     print(f"  -> Diente {fdi} guardado en {mask_path}")
     return True
 

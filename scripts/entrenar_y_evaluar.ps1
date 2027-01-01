@@ -19,7 +19,7 @@ foreach ($red in $redes) {
     $nombre = "${arq}_${config}_${pol}"
     if (Test-Path "$Datos\evaluacion_cnn\resultados_${nombre}_test.csv") { Write-Output "[$nombre] already evaluated"; continue }
     python -m bitewing.redes.entrenar_cnn --arquitectura $arq --config $config --polaridad $pol --lote $lote `
-        --data-dir $Datos --gt-dir "$Datos\ground_truth" --output-dir "$Datos\cnn"
+        --data-dir $Datos --gt-dir "$Datos\ground_truth" --output-dir "$Datos\cnn" --sobrescribir
     if ($LASTEXITCODE -ne 0) { throw "[$nombre] training failed" }
     python -m bitewing.redes.evaluar_cnn --modelo-dir "$Datos\cnn\$nombre" --data-dir $Datos `
         --annotations-dir "$Datos\segmentacion_sam_vith" --gt-dir "$Datos\ground_truth" --output-dir "$Datos\evaluacion_cnn"

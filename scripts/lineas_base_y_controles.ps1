@@ -20,7 +20,7 @@ function Invoke-Paso([string]$descripcion, [string[]]$argumentos) {
 if (-not (Test-Path "$lb\resultados_yolo11m-seg_test.csv")) {
     Invoke-Paso "YOLO11-seg: dataset" @("-m", "bitewing.lineas_base.yolo_seg", "preparar", "--data-dir", $Datos,
         "--annotations-dir", $anot, "--gt-dir", $gt, "--yolo-dir", "$Datos\yolo")
-    Invoke-Paso "YOLO11-seg: training" @("-m", "bitewing.lineas_base.yolo_seg", "entrenar", "--yolo-dir", "$Datos\yolo")
+    Invoke-Paso "YOLO11-seg: training" @("-m", "bitewing.lineas_base.yolo_seg", "entrenar", "--yolo-dir", "$Datos\yolo", "--sobrescribir")
     Invoke-Paso "YOLO11-seg: prediction" @("-m", "bitewing.lineas_base.yolo_seg", "predecir", "--yolo-dir", "$Datos\yolo", "--split", "test")
     Invoke-Paso "YOLO11-seg: evaluation" @("-m", "bitewing.redes.evaluar_cnn", "--desde-pred", "$Datos\yolo\predicciones\yolo11m-seg_test",
         "--nombre", "yolo11m-seg", "--data-dir", $Datos, "--annotations-dir", $anot, "--gt-dir", $gt, "--output-dir", $lb)
@@ -50,7 +50,7 @@ foreach ($c in $controles) {
     $nombre, $config, $dir, $opciones = $c
     if (Test-Path "$ct\resultados_${nombre}_test.csv") { Write-Output "[$nombre] already evaluated"; continue }
     Invoke-Paso "${nombre}: training" (@("-m", "bitewing.redes.entrenar_cnn", "--arquitectura", "unet", "--config", $config,
-        "--polaridad", "pos", "--data-dir", $dir, "--gt-dir", $gt, "--output-dir", "$Datos\cnn") + $opciones)
+        "--polaridad", "pos", "--data-dir", $dir, "--gt-dir", $gt, "--output-dir", "$Datos\cnn", "--sobrescribir") + $opciones)
     Invoke-Paso "${nombre}: evaluation" @("-m", "bitewing.redes.evaluar_cnn", "--modelo-dir", "$Datos\cnn\$nombre", "--data-dir", $dir,
         "--annotations-dir", $anot, "--gt-dir", $gt, "--output-dir", $ct)
 }

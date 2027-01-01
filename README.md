@@ -30,6 +30,7 @@ Code comments, option names and messages are in Spanish.
 | `bitewing/validacion` | 6. Independent validation of the numbering | `validacion_gt`, `numerar_ciego`, `laminas_consenso` |
 | `bitewing/figuras` | 7. Figures of the article | `figuras_articulo` |
 | `bitewing/comun` | Shared modules | layouts, FDI codes, metrics, partition, annotation storage, SAM wrapper |
+| `tests` | Tests with synthetic data | `test_seguridad_datos` (existing annotations, ground truth and trained weights are not lost), `test_flujo` (the workflow end to end) |
 | `scripts` | Batch runs | `entrenar_y_evaluar.ps1` (eight networks), `semillas.ps1` (two further seeds), `lineas_base_y_controles.ps1` (baselines and controls) |
 
 ## Installation
@@ -54,6 +55,7 @@ datos/
 ├── referencia.jpg              reference radiograph for histogram matching
 ├── originales/                 anonymized examinations
 │   └── 001/                    1.jpg right molar, 2.jpg right premolar, 3.jpg left premolar, 4.jpg left molar
+├── crudas/individuales/        raw radiographs with the geometry of the preprocessing (ablation)
 └── procesadas/                 created by the scripts
     ├── individuales[_neg]/     640 × 640
     ├── lienzos_1x4[_neg]/      640 × 2560
@@ -64,20 +66,30 @@ datos/
     ├── cnn/                    trained networks
     ├── yolo/, nnunet/          datasets, runs and predictions of the baselines
     └── evaluacion_cnn/         results of the networks (lineas_base/ and controles/ for the baselines and controls)
-crudas/individuales/            raw radiographs with the geometry of the preprocessing (ablation)
 ```
 
 `datos/` is ignored by Git. The input images must already be anonymized: these scripts do not remove identifiers.
 
+## Tests
+
+The tests use synthetic images, so they need neither the clinical data nor a GPU:
+
+```powershell
+python -m unittest discover -s tests -t .
+```
+
 ## Usage
 
-Run all commands from the root of the repository. `--help` describes the options of each script.
+Run all commands from the root of the repository. `--help` describes the options of each script. The analysis scripts without
+options read `datos/procesadas`, or the folder given in the environment variable `BITEWING_DATOS`.
 
 ### 1. Preprocessing
 
 ```powershell
 python -m bitewing.preprocesamiento.preprocesamiento_imagenes --entrada datos\originales --salida datos\procesadas --referencia datos\referencia.jpg --silencioso
 ```
+
+`--excluir` takes the folders to leave out, such as duplicate examinations (the study left out one).
 
 ### 2. Annotation and ground truth
 
@@ -178,6 +190,8 @@ python -m bitewing.validacion.validacion_gt analizar --consenso datos\procesadas
 ```powershell
 python -m bitewing.figuras.figuras_articulo --data-dir datos\procesadas --originales-dir datos\originales --salida-dir figuras
 ```
+
+The qualitative figure shows four test patients of the study: with other data, change `CASOS_CUALITATIVOS` in the script.
 
 ## Reproducibility notes
 

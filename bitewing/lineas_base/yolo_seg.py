@@ -63,6 +63,9 @@ def preparar(args: argparse.Namespace) -> None:
 
 
 def entrenar(args: argparse.Namespace) -> None:
+    pesos = args.yolo_dir / "runs" / args.nombre / "weights"
+    if any(pesos.glob("*.pt")) and not args.sobrescribir:
+        raise SystemExit(f"{pesos} ya tiene un modelo entrenado. Use otro --nombre o --sobrescribir.")
     from ultralytics import YOLO
 
     modelo = YOLO(f"checkpoints/{MODELO}.pt")  # pesos COCO; Ultralytics los descarga si faltan
@@ -82,9 +85,9 @@ def predecir(args: argparse.Namespace) -> None:
     solapan prevalece la de mayor confianza."""
     from ultralytics import YOLO
 
-    pesos = args.yolo_dir / "runs" / MODELO / "weights" / "best.pt"
+    pesos = args.yolo_dir / "runs" / args.nombre / "weights" / "best.pt"
     modelo = YOLO(str(pesos))
-    salida = args.yolo_dir / "predicciones" / f"{MODELO}_{args.split}"
+    salida = args.yolo_dir / "predicciones" / f"{args.nombre}_{args.split}"
     salida.mkdir(parents=True, exist_ok=True)
     imagenes = sorted((args.yolo_dir / "images" / args.split).glob("*.jpg"))
     for i in range(0, len(imagenes), 16):
@@ -119,8 +122,10 @@ def main() -> None:
     b.add_argument("--lote", type=int, default=8)
     b.add_argument("--fraccion", type=float, default=1.0, help="Fraccion del entrenamiento (solo pruebas).")
     b.add_argument("--nombre", default=MODELO)
+    b.add_argument("--sobrescribir", action="store_true", help="Reemplaza un modelo ya entrenado con ese nombre.")
     c = sub.add_parser("predecir")
     c.add_argument("--yolo-dir", type=Path, required=True)
+    c.add_argument("--nombre", default=MODELO, help="El mismo --nombre usado en entrenar.")
     c.add_argument("--split", default="test")
     c.add_argument("--conf", type=float, default=0.25)
     args = p.parse_args()

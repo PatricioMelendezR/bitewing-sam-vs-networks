@@ -15,10 +15,10 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 from bitewing.evaluacion_sam.analizar_sam import holm, wilcoxon_pareado
+from bitewing.comun.metricas import bien_numerada
 from bitewing.lineas_base.analizar_lineas_base import descriptivos
 
 DATOS = Path(os.environ.get("BITEWING_DATOS", "datos/procesadas")) / "evaluacion_cnn"
@@ -36,7 +36,7 @@ def cargar(arq: str, semilla: int) -> tuple[pd.DataFrame, pd.DataFrame] | None:
     if not r.exists():
         return None
     d = pd.read_csv(r, dtype={"paciente": str, "fdi": str, "fdi_mayoritario": str})
-    d["bien"] = (d.fraccion_detectada >= 0.5) & (d.fdi_mayoritario == d.fdi)
+    d["bien"] = bien_numerada(d)
     ide = pd.read_csv(carpeta / f"identificacion_{nombre}_test.csv", dtype={"paciente": str})
     return d, ide
 

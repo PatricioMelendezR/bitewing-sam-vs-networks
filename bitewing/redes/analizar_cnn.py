@@ -34,6 +34,7 @@ from scipy import stats
 
 from bitewing.evaluacion_sam.analizar_sam import (COLOR_POL, CONFIGS, T, N_BOOTSTRAP, NOMBRE_CONFIG, NOMBRE_POL, POLARIDADES, SEMILLA,
                           TINTA, TINTA_SEC, UMBRAL_FALLO, coma, estilo, guardar, holm, wilcoxon_pareado)
+from bitewing.comun.metricas import UMBRAL_DETECCION
 
 ARQUITECTURAS = ["unet", "deeplabv3plus", "segformer"]
 NOMBRE_ARQ = {"unet": "U-Net", "deeplabv3plus": "DeepLabV3+", "segformer": "SegFormer",
@@ -61,7 +62,7 @@ def cuadrante(fdi: str) -> int:
 
 
 def tipo_fallo(fila) -> str:
-    if fila.fraccion_detectada < 0.5 or not isinstance(fila.fdi_mayoritario, str) or not fila.fdi_mayoritario:
+    if fila.fraccion_detectada < UMBRAL_DETECCION or not isinstance(fila.fdi_mayoritario, str) or not fila.fdi_mayoritario:
         return "no_detectada"
     return "mismo_cuadrante" if cuadrante(fila.fdi_mayoritario) == cuadrante(fila.fdi) else "otro_cuadrante"
 

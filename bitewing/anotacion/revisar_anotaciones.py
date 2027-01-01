@@ -17,7 +17,7 @@ Chequeo entre radiografias del mismo lado (1-2, 3-4):
 Uso:
     python -m bitewing.anotacion.revisar_anotaciones ^
         --data-dir "datos\\procesadas\\individuales" ^
-        --annotations-dir "datos\\procesadas\\segmentacion_sam" ^
+        --annotations-dir "datos\\procesadas\\segmentacion_sam_vith" ^
         --output-dir "datos\\procesadas\\revision_anotaciones"
 """
 from __future__ import annotations

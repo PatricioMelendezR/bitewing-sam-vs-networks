@@ -8,7 +8,7 @@ exportar_gt.py.
 Ejemplo de uso (desde la raiz del repositorio):
     python -m bitewing.anotacion.anotador ^
         --data-dir "datos\\procesadas\\individuales" ^
-        --output-dir "datos\\procesadas\\segmentacion_sam" ^
+        --output-dir "datos\\procesadas\\segmentacion_sam_vith" ^
         --checkpoint "checkpoints\\sam_vit_h_4b8939.pth" ^
         --model-type vit_h
 """

@@ -28,7 +28,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from bitewing.comun.data_manager import PatientAnnotationStore, bbox_from_mask
+from bitewing.comun.data_manager import PatientAnnotationStore, bbox_from_mask, guardar_mascara
 
 
 def parse_args() -> argparse.Namespace:
@@ -66,7 +66,6 @@ def main() -> None:
     filas = []
     for json_path in sorted(args.annotations_dir.glob("*/*_annotations.json")):
         store = PatientAnnotationStore(args.annotations_dir, json_path.parent.name)
-        cambiado = False
         for image_name in sorted(store.data["images"]):
             for tooth in store.teeth_for_image(image_name):
                 mask = store.load_mask(tooth)
@@ -78,14 +77,12 @@ def main() -> None:
                               "fragmentos_quitados_px": quitados, "huecos_rellenados_px": rellenados,
                               "revisar": int(grandes)})
                 if args.aplicar and (quitados or rellenados):
-                    cv2.imwrite(str(args.annotations_dir / tooth["mask_path"]), limpia.astype(np.uint8) * 255)
+                    guardar_mascara(args.annotations_dir / tooth["mask_path"], limpia)
                     tooth["limpieza"] = {"fragmentos_quitados_px": quitados, "huecos_rellenados_px": rellenados,
                                          "fecha": ahora}
                     tooth["area_px"] = int(limpia.sum())
                     tooth["bbox"] = bbox_from_mask(limpia)
-                    cambiado = True
-        if cambiado:
-            store._save()
+                    store._save()
 
     args.reporte.parent.mkdir(parents=True, exist_ok=True)
     campos = ["paciente", "radiografia", "fdi", "area_antes", "area_despues", "fragmentos_quitados_px",

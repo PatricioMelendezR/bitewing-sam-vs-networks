@@ -23,7 +23,7 @@ foreach ($semilla in $Semillas) {
         if (Test-Path "$se\resultados_${nombre}_test.csv") { Write-Output "[$nombre] already evaluated"; continue }
         Invoke-Paso "$nombre training" @("-m", "bitewing.redes.entrenar_cnn", "--arquitectura", $arq, "--config", "individual",
             "--polaridad", "pos", "--lote", "$lote", "--semilla", "$semilla", "--sufijo", "_s$semilla",
-            "--data-dir", $Datos, "--gt-dir", $gt, "--output-dir", "$Datos\cnn")
+            "--data-dir", $Datos, "--gt-dir", $gt, "--output-dir", "$Datos\cnn", "--sobrescribir")
         Invoke-Paso "$nombre evaluation" @("-m", "bitewing.redes.evaluar_cnn", "--modelo-dir", "$Datos\cnn\$nombre",
             "--data-dir", $Datos, "--annotations-dir", $anot, "--gt-dir", $gt, "--output-dir", $se)
     }

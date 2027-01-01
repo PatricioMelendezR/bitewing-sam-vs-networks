@@ -157,7 +157,7 @@ class PatientAnnotationStore:
         mask_dir = self.patient_dir / Path(image_name).stem
         mask_dir.mkdir(parents=True, exist_ok=True)
         mask_path = mask_dir / f"{fdi}_mask.png"
-        cv2.imwrite(str(mask_path), mask.astype(np.uint8) * 255)
+        guardar_mascara(mask_path, mask)
 
         record = self._image_record(image_name)
         record["image_size"] = [int(mask.shape[0]), int(mask.shape[1])]
@@ -208,6 +208,15 @@ class PatientAnnotationStore:
                 smaller = max(min(int(mask.sum()), int(other.sum())), 1)
                 result.append((tooth["fdi"], inter, inter / smaller))
         return result
+
+
+def guardar_mascara(path: Path, mask: np.ndarray) -> None:
+    """Escribe la mascara como PNG 0/255. Si falla, lanza OSError y deja intacta la version anterior."""
+    tmp_path = path.with_suffix(".tmp.png")
+    if not cv2.imwrite(str(tmp_path), mask.astype(np.uint8) * 255):
+        tmp_path.unlink(missing_ok=True)
+        raise OSError(f"No se pudo guardar la mascara {path}")
+    os.replace(tmp_path, path)
 
 
 def iter_complete_patients(output_root: Path) -> Iterator[tuple[str, dict[int, list[tuple[dict, np.ndarray]]]]]:

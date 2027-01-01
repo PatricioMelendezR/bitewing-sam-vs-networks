@@ -24,6 +24,7 @@ import pandas as pd
 
 from bitewing.redes.analizar_cnn import tipo_fallo
 from bitewing.redes.analizar_numeracion import atributos_gt, porcentaje_ic
+from bitewing.comun.metricas import UMBRAL_DETECCION, bien_numerada
 from bitewing.evaluacion_sam.analizar_sam import holm, wilcoxon_pareado
 
 DATOS = Path(os.environ.get("BITEWING_DATOS", "datos/procesadas")) / "evaluacion_cnn"
@@ -60,7 +61,7 @@ def cargar(nombre: str) -> tuple[pd.DataFrame, pd.DataFrame] | None:
         return None
     tipos = {"paciente": str, "fdi": str, "fdi_mayoritario": str}
     d = pd.read_csv(r, dtype=tipos)
-    d["bien"] = (d.fraccion_detectada >= 0.5) & (d.fdi_mayoritario == d.fdi)
+    d["bien"] = bien_numerada(d)
     ide = pd.read_csv(DATOS / carpeta / f"identificacion_{archivo}_test.csv", dtype={"paciente": str})
     return d, ide
 
@@ -86,7 +87,7 @@ def descriptivos(nombre: str, d: pd.DataFrame, ide: pd.DataFrame) -> dict:
             "dice_paciente_ic_sup": np.quantile(boot_dice, .975), "dice_mediana_pieza": d.dice.median(),
             "fallos_pct": 100 * (d.dice < 0.5).mean(),
             "bien_numeradas_pct": 100 * d.bien.mean(), "bien_ic_inf": 100 * lo, "bien_ic_sup": 100 * hi,
-            "no_detectadas_pct": 100 * (d.fraccion_detectada < 0.5).mean(),
+            "no_detectadas_pct": 100 * (d.fraccion_detectada < UMBRAL_DETECCION).mean(),
             "id_precision": tp / (tp + fp), "id_sensibilidad": tp / (tp + fn), "id_f1": 2 * tp / (2 * tp + fp + fn),
             "radiografias_perfectas_pct": 100 * ((ide.fp == 0) & (ide.fn == 0)).mean(),
             "dice_bien_numeradas": bien.dice.mean(), "hd95_mediana_bien": bien["hd95"].median() if "hd95" in bien else np.nan,

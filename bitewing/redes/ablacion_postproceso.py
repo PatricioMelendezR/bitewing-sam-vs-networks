@@ -13,7 +13,8 @@ import numpy as np
 import pandas as pd
 
 from bitewing.comun.data_manager import PatientAnnotationStore  # noqa: E402
-from bitewing.comun.fdi import CLASE_A_FDI, FDI_A_CLASE  # noqa: E402
+from bitewing.comun.fdi import CLASE_A_FDI  # noqa: E402
+from bitewing.comun.metricas import UMBRAL_DETECCION  # noqa: E402
 from bitewing.redes.postproceso import regla_lado_y_arcada, regla_orden, regla_una_region  # noqa: E402
 
 D = Path(os.environ.get("BITEWING_DATOS", "datos/procesadas"))
@@ -31,7 +32,7 @@ def main() -> None:
         "B+C+A": lambda p, k: regla_una_region(regla_orden(regla_lado_y_arcada(p, k), k)),
     }
     filas = []
-    for arq in sys.argv[1:]:
+    for arq in sys.argv[1:] or ["unet", "deeplabv3plus", "segformer"]:
         res = {v: {"ok": 0, "n": 0, "fp": 0, "cambios": 0} for v in variantes}
         for pid in pac:
             st = PatientAnnotationStore(D / "segmentacion_sam_vith", pid)
@@ -47,7 +48,7 @@ def main() -> None:
                         d = p[m]
                         d = d[d != 0]
                         res[v]["n"] += 1
-                        if d.size >= 0.5 * m.sum() and CLASE_A_FDI[int(np.bincount(d).argmax())] == f:
+                        if d.size >= UMBRAL_DETECCION * m.sum() and CLASE_A_FDI[int(np.bincount(d).argmax())] == f:
                             res[v]["ok"] += 1
                     cl, ar = np.unique(p, return_counts=True)
                     pred_fdi = {CLASE_A_FDI[int(c)] for c, a in zip(cl, ar) if c and a >= 300}

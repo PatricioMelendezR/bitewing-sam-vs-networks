@@ -31,6 +31,7 @@ import numpy as np
 import pandas as pd
 
 from bitewing.comun.data_manager import PatientAnnotationStore
+from bitewing.comun.metricas import UMBRAL_DETECCION, bien_numerada
 from bitewing.comun.layouts import CONFIGURACIONES
 
 DATOS = Path(os.environ.get("BITEWING_DATOS", "datos/procesadas"))
@@ -109,8 +110,8 @@ def main() -> None:
         r = pd.read_csv(DATOS / "evaluacion_cnn" / f"resultados_{m}_{args.config}_{args.split}.csv",
                         dtype={"paciente": str, "fdi": str, "fdi_mayoritario": str})
         df = r.merge(attrs, on=["paciente", "radiografia", "fdi"], how="inner", validate="one_to_one")
-        df["detectada"] = df.fraccion_detectada >= 0.5
-        df["bien"] = df.detectada & (df.fdi_mayoritario == df.fdi)
+        df["detectada"] = df.fraccion_detectada >= UMBRAL_DETECCION
+        df["bien"] = bien_numerada(df)
         grupos = [("All teeth", df)]
         grupos += [(f"Type: {t}", df[df.tipo == t]) for t in ["molar", "premolar", "canine", "third molar", "deciduous"]]
         grupos += [(f"Arch: {a}", df[df.arcada == a]) for a in ["upper", "lower"]]

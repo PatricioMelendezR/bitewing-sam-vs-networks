@@ -43,7 +43,7 @@ from bitewing.comun.splits import cargar_o_crear_splits
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Exporta el ground truth a mapas de etiquetas y COCO.")
     parser.add_argument("--data-dir", type=Path, required=True, help="Carpeta de datos procesados.")
-    parser.add_argument("--annotations-dir", type=Path, required=True, help="Salida del anotador (segmentacion_sam).")
+    parser.add_argument("--annotations-dir", type=Path, required=True, help="Salida del anotador (segmentacion_sam_vith).")
     parser.add_argument("--output-dir", type=Path, required=True, help="Carpeta de destino del ground truth.")
     parser.add_argument(
         "--solapamiento", choices=["ignorar", "menor"], default="ignorar",
@@ -95,6 +95,8 @@ def nuevo_coco(carpeta: str) -> dict:
 
 def main() -> None:
     args = parse_args()
+    if next(iter_complete_patients(args.annotations_dir), None) is None:
+        raise SystemExit(f"Sin pacientes completos en {args.annotations_dir}: no se modifica {args.output_dir}.")
     out = args.output_dir
     out.mkdir(parents=True, exist_ok=True)
 

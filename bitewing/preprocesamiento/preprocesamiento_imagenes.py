@@ -28,7 +28,7 @@ Uso:
     python -m bitewing.preprocesamiento.preprocesamiento_imagenes \
         --entrada datos/originales \
         --salida datos/procesadas \
-        --referencia imagen_referencia_gold_standard.jpg
+        --referencia datos/referencia.jpg
 """
 
 # %% [Importación de librerías]
@@ -114,11 +114,6 @@ UMBRAL_ALTAS_LUCES = 225    # Nivel a partir del cual se considera restauración
 DILATACION_ALTAS = 5        # Dilatación de la máscara antes de suavizarla
 SUAVIZADO_ALTAS = 9         # Desenfoque de la máscara para evitar costuras
 PESO_ALTAS_LUCES = 0.75     # Cuánto se recupera del tono original en esas zonas
-
-# --- Series excluidas aunque estén completas ----------------------------------
-EXCLUSIONES_MANUALES = {
-    '041': 'duplicado de 072 (mismo examen; excluido el 22-10-2026)',
-}
 
 # --- Histogram matching -----------------------------------------------------
 FUERZA_HISTOGRAMA = 0.5    # 0 = sin ajuste, 1 = ajuste completo (comportamiento anterior)
@@ -558,7 +553,7 @@ def crear_lienzos_bitewing(rutas_imagenes, referencia, target_size=TARGET_SIZE, 
 # 6. PROCESAMIENTO POR LOTES
 # ==========================================
 def procesar_dataset(ruta_base_entrada, ruta_base_salida, ruta_referencia, extension='.jpg',
-                     target_size=TARGET_SIZE, verbose=True, fuerza_histograma=FUERZA_HISTOGRAMA):
+                     target_size=TARGET_SIZE, verbose=True, fuerza_histograma=FUERZA_HISTOGRAMA, excluir=()):
     """
     Recorre la carpeta de entrada, busca las 4 imágenes por subcarpeta (1..4),
     compone los lienzos y los guarda en la carpeta de salida.
@@ -587,9 +582,9 @@ def procesar_dataset(ruta_base_entrada, ruta_base_salida, ruta_referencia, exten
         ruta_carpeta_paciente = os.path.join(ruta_base_entrada, carpeta)
         rutas_serie = [os.path.join(ruta_carpeta_paciente, f'{i}{extension}') for i in range(1, 5)]
 
-        if carpeta in EXCLUSIONES_MANUALES:
-            print(f"Advertencia: la carpeta {carpeta} se excluye ({EXCLUSIONES_MANUALES[carpeta]}).")
-            carpetas_excluidas.append({'carpeta': carpeta, 'motivo': EXCLUSIONES_MANUALES[carpeta]})
+        if carpeta in excluir:
+            print(f"Advertencia: la carpeta {carpeta} se excluye (--excluir).")
+            carpetas_excluidas.append({'carpeta': carpeta, 'motivo': 'excluida con --excluir'})
         # Solo se procesan series completas (4 imágenes)
         elif all(os.path.exists(ruta) for ruta in rutas_serie):
             try:
@@ -745,13 +740,15 @@ def main():
     parser.add_argument('--fuerza-histograma', type=float, default=FUERZA_HISTOGRAMA,
                         help="Intensidad del histogram matching: 0 lo desactiva, "
                              "1 equivale al ajuste completo de la versión anterior")
+    parser.add_argument('--excluir', nargs='*', default=[],
+                        help="Carpetas que no se procesan (p. ej. exámenes duplicados)")
     parser.add_argument('--silencioso', action='store_true', help="No imprimir métricas por imagen")
     parser.add_argument('--figura', action='store_true', help="Guardar histograma de métricas en la salida")
     args = parser.parse_args()
 
     metricas = procesar_dataset(args.entrada, args.salida, args.referencia, args.extension,
                                 verbose=not args.silencioso,
-                                fuerza_histograma=args.fuerza_histograma)
+                                fuerza_histograma=args.fuerza_histograma, excluir=args.excluir)
     if args.figura:
         visualizar_metricas(metricas, os.path.join(args.salida, 'metricas_filtros_dinamicos.png'))
 

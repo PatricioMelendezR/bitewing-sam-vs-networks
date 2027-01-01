@@ -19,7 +19,6 @@ discrepancias por consenso, se recalcula la exactitud de numeracion de las redes
 from __future__ import annotations
 
 import argparse
-import json
 import shutil
 import os
 from pathlib import Path
@@ -29,6 +28,7 @@ import numpy as np
 import pandas as pd
 
 from bitewing.redes.analizar_numeracion import atributos_gt
+from bitewing.comun.metricas import bien_numerada
 from bitewing.comun.data_manager import PatientAnnotationStore
 
 DATOS = Path(os.environ.get("BITEWING_DATOS", "datos/procesadas"))
@@ -200,6 +200,7 @@ def emparejar_omitidas(omitidas: pd.DataFrame, a: str, b: str, radio: float = 60
 
 
 def analizar(args) -> None:
+    cons = pd.read_csv(args.consenso, dtype={"paciente": str, "fdi_gt": str, "consenso": str}) if args.consenso else None
     clave = pd.read_csv(VAL / "clave.csv", dtype={"paciente": str, "fdi": str})
     # Las respuestas entregadas se guardan en validacion_gt/respuestas, fuera del paquete, para que un evaluador no
     # vea las de otro; tambien se leen las que sigan dentro del paquete.
@@ -248,12 +249,15 @@ def analizar(args) -> None:
     salida = VAL / "analisis"
     salida.mkdir(exist_ok=True)
     acuerdo.to_csv(salida / "acuerdo.csv", index=False)
-    disc.to_csv(salida / "discrepancias.csv", index=False)
+    ruta_disc = salida / "discrepancias.csv"
+    if ruta_disc.exists() and pd.read_csv(ruta_disc, dtype=str)[["consenso", "comentario"]].notna().any(axis=None):
+        ruta_disc = salida / "discrepancias_nuevas.csv"  # la tabla completada a mano no se reescribe
+    disc.to_csv(ruta_disc, index=False)
     if len(omitidas):
         omitidas.to_csv(salida / "omitidas.csv", index=False)
     pd.set_option("display.width", 250)
     print(acuerdo.round(3).to_string(index=False))
-    print(f"\n{len(disc)} piezas con alguna discrepancia -> {salida / 'discrepancias.csv'} (completar 'consenso')")
+    print(f"\n{len(disc)} piezas con alguna discrepancia -> {ruta_disc} (completar 'consenso')")
     if len(omitidas):
         print(f"Piezas omitidas marcadas: {omitidas.groupby('evaluador').size().to_dict()} "
               f"en {omitidas.groupby('evaluador').radiografia.nunique().to_dict()} radiografias")
@@ -268,8 +272,7 @@ def analizar(args) -> None:
                   f"{amb.paciente.nunique()} pacientes); solo {a}: {int((pares[f'fdi_{b}'] == '').sum())}, "
                   f"solo {b}: {int((pares[f'fdi_{a}'] == '').sum())}")
 
-    if args.consenso:
-        cons = pd.read_csv(args.consenso, dtype={"paciente": str, "fdi_gt": str, "consenso": str})
+    if cons is not None:
         cons = cons[cons.consenso.notna() & (cons.consenso != "")]
         ref = clave.merge(cons[["radiografia", "id", "consenso"]], on=["radiografia", "id"], how="left")
         ref["fdi_ref"] = ref.consenso.fillna(ref.fdi)
@@ -281,9 +284,8 @@ def analizar(args) -> None:
             r["radiografia"] = r.radiografia.str.removesuffix(".jpg")
             m = ref.merge(r[["radiografia", "fdi", "fraccion_detectada", "fdi_mayoritario"]],
                           on=["radiografia", "fdi"], how="left", validate="one_to_one")
-            det = m.fraccion_detectada >= 0.5
-            m["bien_gt"] = det & (m.fdi_mayoritario == m.fdi)
-            m["bien_consenso"] = det & (m.fdi_mayoritario == m.fdi_ref)
+            m["bien_gt"] = bien_numerada(m)
+            m["bien_consenso"] = bien_numerada(m, "fdi_ref")
             filas.append({"red": nombre, "piezas": len(m), "bien_gt_pct": 100 * m.bien_gt.mean(),
                           "bien_consenso_pct": 100 * m.bien_consenso.mean(),
                           "errores_que_eran_del_gt": int((~m.bien_gt & m.bien_consenso).sum()),

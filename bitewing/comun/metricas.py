@@ -6,6 +6,13 @@ from __future__ import annotations
 
 import numpy as np
 
+UMBRAL_DETECCION = 0.5  # fraccion minima de la pieza que debe cubrir la prediccion para contarla como detectada
+
+
+def bien_numerada(df, fdi: str = "fdi"):
+    """Serie booleana: pieza detectada cuyo codigo FDI predicho (el mas frecuente) es el de la columna `fdi`."""
+    return (df.fraccion_detectada >= UMBRAL_DETECCION) & (df.fdi_mayoritario == df[fdi])
+
 
 def conteos(pred: np.ndarray, gt: np.ndarray) -> tuple[int, int, int]:
     """(TP, FP, FN) entre dos mascaras binarias del mismo tamano."""

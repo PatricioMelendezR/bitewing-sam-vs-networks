@@ -9,6 +9,7 @@
 !requirements.txt
 !bitewing/**/*.py
 !scripts/*.ps1
+!tests/*.py
 __pycache__/
 .venv/
 datos/
