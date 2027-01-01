@@ -3,7 +3,7 @@ message: "If you use this code, please cite it using the metadata below."
 title: "Segment Anything versus trained networks for tooth segmentation and FDI numbering in bitewing series: code"
 type: software
 version: 1.0.0
-date-released: 2026-12-28
+date-released: 2027-01-01
 license: MIT
 repository-code: "https://github.com/PatricioMelendezR/bitewing-sam-vs-networks"
 keywords:
