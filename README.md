@@ -208,7 +208,7 @@ The qualitative figure shows four test patients of the study: with other data, c
 ## Citation
 
 If you use this code, please cite the article (reference to be completed on publication) and the archived release of
-this repository; `CITATION.cff` contains the metadata.
+this repository (v1.0.0, https://doi.org/10.5281/zenodo.25884063); `CITATION.cff` contains the metadata.
 
 ## License
 
